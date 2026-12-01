@@ -24,6 +24,7 @@ public class TraderSuggestionsController : ControllerBase
     [HttpGet("trader/{traderId}")]
     public async Task<ActionResult<List<TraderSuggestion>>> GetByTrader(int traderId)
         => await _db.TraderSuggestions
+            .Include(s => s.Trader)
             .Include(s => s.Customer)
             .Include(s => s.ResearchArticle)
             .Where(s => s.TraderId == traderId)

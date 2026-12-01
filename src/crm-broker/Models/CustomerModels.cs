@@ -11,7 +11,6 @@ public class Customer
     public string Company { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-    [JsonIgnore]
     public ICollection<CustomerPortfolio> Portfolios { get; set; } = new List<CustomerPortfolio>();
 }
 

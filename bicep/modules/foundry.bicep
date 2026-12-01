@@ -4,6 +4,8 @@ param tags object = {}
 param aiSearchEndpoint string = ''
 param aiSearchResourceId string = ''
 param knowledgeBaseName string = ''
+param fabricWorkspaceId string = '39ba570f-fadb-4b13-85b3-6938686a4a07'
+param fabricDataAgentId string = '52e38886-b47c-48f5-9e14-157b0b9f1245'
 
 resource aiHub 'Microsoft.CognitiveServices/accounts@2025-10-01-preview' = {
   name: name
@@ -20,7 +22,7 @@ resource aiHub 'Microsoft.CognitiveServices/accounts@2025-10-01-preview' = {
     allowProjectManagement: true
     customSubDomainName: name
     publicNetworkAccess: 'Enabled'
-    disableLocalAuth: false
+    disableLocalAuth: true
     networkAcls: {
       defaultAction: 'Allow'
     }
@@ -40,6 +42,7 @@ resource aiProject 'Microsoft.CognitiveServices/accounts/projects@2025-06-01' = 
 resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: aiHub
   name: 'gpt-5.4'
+  dependsOn: [aiProject]
   sku: {
     name: 'GlobalStandard'
     capacity: 1000
@@ -56,23 +59,19 @@ resource gpt4oDeployment 'Microsoft.CognitiveServices/accounts/deployments@2024-
 }
 
 
+// Fabric data agent hosted MCP endpoint, called with the project managed identity
 resource fabricConnection 'Microsoft.CognitiveServices/accounts/connections@2025-10-01-preview' = {
   parent: aiHub
-  name: 'fabric-data-agent'
+  name: 'fabric-data-agent-mcp'
+  dependsOn: [gpt4oDeployment]
   properties: {
-    authType: 'CustomKeys'
-    category: 'CustomKeys'
-    target: '-'
-    useWorkspaceManagedIdentity: false
+    authType: 'ProjectManagedIdentity'
+    category: 'RemoteTool'
+    target: 'https://api.fabric.microsoft.com/v1/mcp/workspaces/${fabricWorkspaceId}/dataagents/${fabricDataAgentId}/agent'
+    audience: 'https://api.fabric.microsoft.com'
     isSharedToAll: true
-    credentials: {
-      keys: {
-      'workspace-id': '39ba570f-fadb-4b13-85b3-6938686a4a07'
-      'artifact-id': '52e38886-b47c-48f5-9e14-157b0b9f1245'
-      }
-    }
     metadata: {
-      type: 'fabric_dataagent_preview'
+      type: 'custom_MCP'
     }
   }
 }
@@ -80,6 +79,7 @@ resource fabricConnection 'Microsoft.CognitiveServices/accounts/connections@2025
 resource kbMcpConnection 'Microsoft.CognitiveServices/accounts/connections@2025-10-01-preview' = {
   parent: aiHub
   name: 'ai-search-${knowledgeBaseName}'
+  dependsOn: [fabricConnection]
   properties: {
     authType: 'ProjectManagedIdentity'
     category: 'RemoteTool'
@@ -95,6 +95,7 @@ resource kbMcpConnection 'Microsoft.CognitiveServices/accounts/connections@2025-
 resource aiSearchConnection 'Microsoft.CognitiveServices/accounts/connections@2025-10-01-preview' = if (aiSearchEndpoint != '') {
   parent: aiHub
   name: 'ai-search-connection'
+  dependsOn: [kbMcpConnection]
   properties: {
     authType: 'AAD'
     category: 'CognitiveSearch'
@@ -117,4 +118,4 @@ output fabricConnectionName string = fabricConnection.name
 output principalId string = aiHub.identity.principalId
 output projectPrincipalId string = aiProject.identity.principalId
 output aiSearchConnectionName string = aiSearchEndpoint != '' ? aiSearchConnection.name : ''
-output aiSearchConnectionId string = aiSearchEndpoint != '' ? aiSearchConnection.id : ''
+output aiSearchConnectionId string = aiSearchEndpoint != '' ? '${aiProject.id}/connections/${aiSearchConnection.name}' : ''

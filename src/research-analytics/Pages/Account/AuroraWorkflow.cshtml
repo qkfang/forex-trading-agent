@@ -1416,8 +1416,9 @@
 
             // Call fxag-trader agent to process the trade response
             addLog(logs, 'info', 'Sending trade details to trading agent...');
+            tradeData.transactionId = 'TXN-' + Date.now();
             try {
-                const tradePrompt = `Process trade: ${tradeData.action} ${tradeData.lots} lots ${tradeData.pair} at ${tradeData.rate.toFixed(5)} for account ${tradeData.customerId || 'ACC001'}, customer ${tradeData.customer}. Use account id as the accountId when adding the transaction.`;
+                const tradePrompt = `Process trade: ${tradeData.action} ${tradeData.lots} lots (${Math.round(tradeData.lots * 150000)} units) ${tradeData.pair} at ${tradeData.rate.toFixed(5)} for account ${tradeData.customerId || 'ACC001'}, customer ${tradeData.customer}. Use account id as the accountId and the number of units as the amount when adding the transaction.`;
 
                 const agentRes = await fetch('/api/agent/trader', {
                     method: 'POST',
@@ -1430,6 +1431,9 @@
 
                 tradeData.lastAgentRequest = tradePrompt;
                 tradeData.lastAgentResponse = outputText;
+
+                const reference = outputText.match(/TXN-\d{8}-\d{4}/);
+                if (reference) tradeData.transactionId = reference[0];
 
                 addLog(logs, 'success', '✓ Trading agent confirmed transaction');
                 if (outputText && typeof outputText === 'string') {

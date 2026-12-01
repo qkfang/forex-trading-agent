@@ -35,11 +35,10 @@ public class FxAgIngestion
         // Use the agent-scoped responses client for correct authentication and base URL
         var responseClient = _aiProjectClient.ProjectOpenAIClient.GetProjectResponsesClientForAgent(WorkflowName);
 
-        // Workflow agents use "conversation" (not the OpenAI standard "conversation_id"),
-        // so we bypass SDK serialization and send the exact request body required
+        // Workflow agents are invoked by agent reference with a "conversation", so we bypass SDK serialization and send the exact request body required
         var requestBody = BinaryData.FromObjectAsJson(new
         {
-            model = WorkflowName,
+            agent_reference = new { name = WorkflowName, type = "agent_reference" },
             conversation = conversation.Id,
             input = new[] { new { type = "message", role = "user", content = message } }
         });

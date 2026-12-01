@@ -1125,13 +1125,17 @@
     loadLeads();
 
     // ── Trade notification polling ──
-    let lastTradeNotificationCount = 0;
+    let lastTradeNotificationCount = null;
 
     async function pollTradeNotifications() {
         try {
             const res = await fetch('/api/accounts/trade-notifications');
             if (!res.ok) return;
             const notifications = await res.json();
+            if (lastTradeNotificationCount === null) {
+                lastTradeNotificationCount = notifications.length;
+                return;
+            }
             if (notifications.length > lastTradeNotificationCount) {
                 const newOnes = notifications.slice(0, notifications.length - lastTradeNotificationCount);
                 newOnes.forEach(n => {

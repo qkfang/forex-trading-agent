@@ -13,6 +13,9 @@ param fabricDatabaseConnectionString string = 'Data Source=zylcdhpgv7uezc6dy7d3n
 @description('Name of an existing Azure AI Search service to grant Foundry access to')
 param aiSearchName string = '${baseName}-search'
 
+@description('Azure AI Search pricing tier (must match the existing service)')
+param aiSearchSku string = 'basic'
+
 
 var eventHubFullyQualifiedNamespace = 'esehsyw4hwncugmy8frez7.servicebus.windows.net'
 var eventHubName = 'es_fa73e095-515c-48fd-ad54-1ef70ad7bc34'
@@ -36,6 +39,7 @@ var logicIntgName = '${baseName}-logic'
 resource appServicePlan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: webAppPlanName
   location: location
+  tags: commonTags
   kind: 'linux'
   sku: {
     name: 'P1v3'
@@ -246,6 +250,18 @@ resource userAIDeveloperRole 'Microsoft.Authorization/roleAssignments@2022-04-01
   }
 }]
 
+// Foundry project identity runs workflow agents and writes to their conversations
+resource foundryProjectAIUserRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(foundryAccount.id, '${foundryName}-project', azureAIUserRoleId)
+  scope: foundryAccount
+  dependsOn: [azureFoundry]
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', azureAIUserRoleId)
+    principalId: azureFoundry.outputs.projectPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
 resource researchAppAIUserRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(foundryAccount.id, '${baseName}-research', azureAIUserRoleId)
   scope: foundryAccount
@@ -274,7 +290,7 @@ resource aiSearchService 'Microsoft.Search/searchServices@2023-11-01' = {
   location: location
   tags: commonTags
   sku: {
-    name: 'standard'
+    name: aiSearchSku
   }
   identity: {
     type: 'SystemAssigned'
@@ -373,6 +389,7 @@ module crmBrokerApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-broker'
     location: location
+    tags: commonTags
     appServicePlanId: appServicePlan.id
     appInsightsConnectionString: appInsights.outputs.connectionString
     appCommandLine: 'dotnet FxWebApi.dll'
@@ -391,6 +408,7 @@ module fxAgentApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-agent'
     location: location
+    tags: commonTags
     appServicePlanId: appServicePlan.id
     appInsightsConnectionString: appInsights.outputs.connectionString
     appCommandLine: 'dotnet FxAgent.dll'
@@ -412,6 +430,7 @@ module newsFeedApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-news'
     location: location
+    tags: commonTags
     appServicePlanId: appServicePlan.id
     appInsightsConnectionString: appInsights.outputs.connectionString
     appCommandLine: 'dotnet FxWebNews.dll'
@@ -428,6 +447,7 @@ module researchAnalyticsApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-research'
     location: location
+    tags: commonTags
     appServicePlanId: appServicePlan.id
     appInsightsConnectionString: appInsights.outputs.connectionString
     appCommandLine: 'dotnet FxWebPortal.dll'
@@ -450,6 +470,7 @@ module apiIntegrationApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-intg'
     location: location
+    tags: commonTags
     appServicePlanId: appServicePlan.id
     appInsightsConnectionString: appInsights.outputs.connectionString
     appCommandLine: 'dotnet FxIntegrationApi.dll'
@@ -464,6 +485,7 @@ module tradingPlatformApp 'modules/webapp.bicep' = {
   params: {
     name: '${baseName}-trading'
     location: location
+    tags: commonTags
     appCommandLine: 'dotnet FxWebUI.dll'
     extraAppSettings: [
       { name: 'FX_API_URL', value: 'https://${baseName}-broker.azurewebsites.net' }

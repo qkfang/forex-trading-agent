@@ -1,8 +1,10 @@
 using Azure.Monitor.OpenTelemetry.AspNetCore;
+using FxWebPortal.Helpers;
 using FxWebPortal.Models;
 using FxWebPortal.Services;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Azure.AI.Extensions.OpenAI;
 using Azure.AI.Projects;
 using Azure.Identity;
@@ -24,7 +26,8 @@ builder.Services.AddHttpClient<ArticleService>();
 builder.Services.AddHttpClient<DraftService>();
 builder.Services.AddSingleton<TrackingService>();
 builder.Services.AddHttpClient<SuggestionService>();
-builder.Services.AddHttpClient<ChatService>();
+builder.Services.AddHttpClient<ChatService>(c => c.Timeout = TimeSpan.FromMinutes(3));
+builder.Services.AddHttpClient("agent", c => c.Timeout = TimeSpan.FromMinutes(3));
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<ChatKitStore>();
 
@@ -188,16 +191,26 @@ app.MapPost("/api/admin/publish-draft/{id}", async (int id, DraftService drafts,
     if (draft == null)
         return Results.NotFound(new { step = "load", error = "Draft not found." });
 
+    var firstParagraph = Regex.Match(draft.Content ?? string.Empty, "<p>(.*?)</p>", RegexOptions.Singleline);
+    var summarySource = firstParagraph.Success ? firstParagraph.Groups[1].Value : draft.Content ?? string.Empty;
+    var plainText = Regex.Replace(Regex.Replace(summarySource, "<[^>]+>", " "), @"\s+", " ").Trim();
+    plainText = Regex.Replace(plainText, @"^Summary:?\s*", "", RegexOptions.IgnoreCase);
+    var tags = draft.Tags ?? string.Empty;
+    var sentiment = tags.Contains("Bullish", StringComparison.OrdinalIgnoreCase) ? "Bullish"
+        : tags.Contains("Bearish", StringComparison.OrdinalIgnoreCase) ? "Bearish"
+        : "Neutral";
+
     var article = new ResearchArticle
     {
         Title = draft.Title,
+        Summary = TextHelper.Truncate(plainText, 200),
         Content = draft.Content,
         Author = draft.Author,
         Category = draft.Category,
         Tags = draft.Tags,
         Status = "Published",
         PublishedDate = DateTime.UtcNow,
-        Sentiment = "Neutral"
+        Sentiment = sentiment
     };
 
     var created = articles.Add(article);
@@ -222,8 +235,8 @@ app.MapPost("/api/admin/engage-agent/{id}", async (int id, ArticleService articl
     if (string.IsNullOrWhiteSpace(agentUrl))
         return Results.Problem("Agent endpoint not configured.", statusCode: 500);
 
-    var client = httpClientFactory.CreateClient();
-    var prompt = $"A new research article has been published. Title: {article.Title}. Content: {article.Content}";
+    var client = httpClientFactory.CreateClient("agent");
+    var prompt = $"A new research article has been published. Article ID: {article.Id}. Title: {article.Title}. Content: {article.Content}";
     var payload = JsonSerializer.Serialize(new
     {
         message = prompt,

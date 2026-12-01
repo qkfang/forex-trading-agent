@@ -65,7 +65,7 @@ namespace FxWebNews.Pages.Admin
                 Title = title,
                 Summary = summary ?? string.Empty,
                 Content = content,
-                Type = type,
+                Type = type ?? string.Empty,
                 Category = category ?? "FX",
                 Author = string.IsNullOrWhiteSpace(author) ? "FX News Team" : author,
                 IsPublished = true,

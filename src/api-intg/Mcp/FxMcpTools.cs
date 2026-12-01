@@ -256,10 +256,11 @@ public class FxMcpTools(FxDbContext db, ILogger<FxMcpTools> logger)
         [Description("Draft content")] string content,
         [Description("Author name")] string author,
         [Description("Category")] string category,
-        [Description("Status")] string status = "InProgress")
+        [Description("Status")] string status = "InProgress",
+        [Description("Comma-separated tags, e.g. the currency pair and sentiment: AUD/USD,Bullish")] string tags = "")
     {
         logger.LogTrace("MCP tool called: create_research_draft, title={Title}", title);
-        var draft = new ResearchDraft { Title = title, Content = content, Author = author, Category = category, Status = status };
+        var draft = new ResearchDraft { Title = title, Content = content, Author = author, Category = category, Status = status, Tags = tags };
         db.ResearchDrafts.Add(draft);
         await db.SaveChangesAsync();
         return JsonSerializer.Serialize(draft, _jsonOptions);

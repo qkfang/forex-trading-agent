@@ -17,7 +17,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-05-01' = {
   kind: kind
   properties: {
     publicNetworkAccess: 'Enabled'
-    allowBlobPublicAccess: true
+    allowBlobPublicAccess: false
     allowSharedKeyAccess: true
     minimumTlsVersion: 'TLS1_2'
     supportsHttpsTrafficOnly: true
@@ -33,7 +33,7 @@ resource imagesContainer 'Microsoft.Storage/storageAccounts/blobServices/contain
   parent: blobService
   name: 'images'
   properties: {
-    publicAccess: 'Blob'
+    publicAccess: 'None'
   }
 }
 
@@ -41,7 +41,7 @@ resource newsContainer 'Microsoft.Storage/storageAccounts/blobServices/container
   parent: blobService
   name: 'news'
   properties: {
-    publicAccess: 'Blob'
+    publicAccess: 'None'
   }
 }
 
@@ -50,7 +50,7 @@ resource webbuilderContainer 'Microsoft.Storage/storageAccounts/blobServices/con
   parent: blobService
   name: 'webbuilder'
   properties: {
-    publicAccess: 'Blob'
+    publicAccess: 'None'
   }
 }
 

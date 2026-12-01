@@ -9,10 +9,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenTelemetry().UseAzureMonitor();
 
-builder.Logging.ClearProviders();
-builder.Logging.AddConsole();
-builder.Logging.AddDebug();
-
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddHealthChecks();
@@ -85,17 +81,19 @@ else
     logger.LogWarning("AZURE_AI_SEARCH_CONNECTION_ID or AZURE_AI_SEARCH_INDEX_NAME is not set. FxAgResearch will run without AI Search.");
 }
 
-// Configure Fabric data agent tool for FxAgInsight
+// Configure Fabric data agent (hosted MCP endpoint, called with the project managed identity) for FxAgInsight
 var fabricConnectionName = app.Configuration["FABRIC_CONNECTION_NAME"];
 Action<DeclarativeAgentDefinition>? insightFabricConfig = null;
 if (!string.IsNullOrEmpty(fabricConnectionName))
 {
     var fabricConnection = aiProjectClient.Connections.GetConnection(fabricConnectionName);
-    var fabricToolOption = new FabricDataAgentToolOptions
-    {
-        ProjectConnections = { new ToolProjectConnection(projectConnectionId: fabricConnection.Id) }
-    };
-    insightFabricConfig = agentDef => agentDef.Tools.Add(new MicrosoftFabricPreviewTool(fabricToolOption));
+    var fabricTool = ResponseTool.CreateMcpTool(
+        serverLabel: "fabric-data-agent",
+        serverUri: new Uri(fabricConnection.Target),
+        toolCallApprovalPolicy: new McpToolCallApprovalPolicy(GlobalMcpToolCallApprovalPolicy.NeverRequireApproval)
+    );
+    fabricTool.Patch.Set("$.project_connection_id"u8, fabricConnection.Id);
+    insightFabricConfig = agentDef => agentDef.Tools.Add(fabricTool);
     logger.LogInformation("Fabric data agent tool configured for FxAgInsight with connection: {ConnectionName}", fabricConnectionName);
 }
 else

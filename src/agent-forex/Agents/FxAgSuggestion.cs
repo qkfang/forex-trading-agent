@@ -29,10 +29,8 @@ public class FxAgSuggestion : BaseAgent
           - Whether their open positions are affected by the predicted market direction
           - Whether their risk tolerance and trading style align with the opportunity
 
-        step 6: Use `get_all_traders` to retrieve available traders and their specializations.
+        step 6: Use `get_all_traders` to retrieve available traders and their specializations. Pick the trader whose specialization covers the currency pair; when several traders match, pick the one with the lowest ID.
 
-        step 7: use `create_customer_suggestion` to create a suggestion for each matched customer, including the trader to contact, the research note reference, and a personalized reasoning based on the customer's profile and the research note insights.
-
-
+        step 7: If the input states "Article ID: <id>" for a published research article, use `create_trader_suggestion` to create a suggestion for each matched customer, with the selected trader ID, the customer ID, that research article ID, a personalized reasoning based on the customer's profile and the research note insights, and a relevance score (High, Medium or Low). Otherwise, use `create_customer_suggestion` for each matched customer, with the currency pair, direction, analysis, confidence and the selected trader's name as suggested by.
         """;
 }

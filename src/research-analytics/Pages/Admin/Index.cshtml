@@ -401,12 +401,14 @@
                     setBar(bar, 100);
                     bar.classList.remove('progress-bar-animated');
                     bar.classList.add('bg-success');
+                    document.querySelectorAll('.btn-publish-draft').forEach(function(b) { b.disabled = false; });
                 })
                 .catch(function (err) {
                     if (err.message === 'agent-skip') {
                         setBar(bar, 100);
                         bar.classList.remove('progress-bar-animated');
                         bar.classList.add('bg-warning');
+                        document.querySelectorAll('.btn-publish-draft').forEach(function(b) { b.disabled = false; });
                         return;
                     }
                     setBar(bar, 100);

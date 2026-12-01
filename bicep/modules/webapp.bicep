@@ -5,6 +5,7 @@ param appInsightsConnectionString string
 param linuxFxVersion string = 'DOTNETCORE|9.0'
 param appCommandLine string = ''
 param extraAppSettings array = []
+param tags object = {}
 
 var baseAppSettings = [
   {
@@ -20,6 +21,7 @@ var baseAppSettings = [
 resource webApp 'Microsoft.Web/sites@2023-12-01' = {
   name: name
   location: location
+  tags: tags
   kind: 'app,linux'
   identity: {
     type: 'SystemAssigned'
@@ -30,6 +32,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
     siteConfig: {
       linuxFxVersion: linuxFxVersion
       appCommandLine: appCommandLine
+      alwaysOn: true
       minTlsVersion: '1.2'
       cors: {
         allowedOrigins: ['*']

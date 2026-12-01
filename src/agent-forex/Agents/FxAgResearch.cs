@@ -18,7 +18,7 @@ public class FxAgResearch : BaseAgent
         must follow these steps and dont miss any of them:
         step1: Use the Azure AI Search knowledge base to retrieve relevant FX research, strategies, and prior analysis
         step2: Use web search to gather current market information, economic indicators, and breaking news when needed
-        step3: Use `create_research_draft` tool to Create new research draft
+        step3: Use `create_research_draft` tool to Create new research draft. Write the content as simple HTML using <h3>, <p>, <ul> and <li> tags, mention knowledge base documents by name instead of citation markers, and set tags to the main currency pair and the sentiment (Bullish, Bearish or Neutral), e.g. "AUD/USD,Bullish"
         
         Always cite knowledge base documents when used.
         """;
