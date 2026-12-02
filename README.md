@@ -2,6 +2,56 @@
 
 A comprehensive foreign exchange (FX) trading system built with .NET 8.0 and Microsoft Agent Framework, featuring real-time price simulation, transaction management, and news integration.
 
+## Live Demo (Azure)
+
+| App | URL | What you can do |
+|---|---|---|
+| News Centre | https://fxag-news.azurewebsites.net | Read the live FX news feed |
+| Newsroom | https://fxag-news.azurewebsites.net/Admin | Publish a story to Fabric (**New Article → Load Example → Publish**), or [batch publish](https://fxag-news.azurewebsites.net/Admin/BatchPublish) |
+| Research Portal | https://fxag-research.azurewebsites.net | Read research notes, subscribe (leads appear in the CRM Broker), chat with the research assistant |
+| Research Admin | https://fxag-research.azurewebsites.net/Admin/Login | Manage research notes, publish agent drafts, view visitor analytics and leads |
+| Trader Portal | https://fxag-research.azurewebsites.net/Account/Login | Market insights, recommendations, customer suggestions with **✦ Action** to trade, Ask AI |
+| CRM Broker | https://fxag-broker.azurewebsites.net | Customer accounts, portfolios, trade history, leads and live trade notifications |
+| Trading Platform | https://fxag-trading.azurewebsites.net | FX dashboard, fund summary and executed trades |
+| Integration API | https://fxag-intg.azurewebsites.net/swagger | Swagger UI for the customer, trader, research and suggestion REST API |
+| Agent API | https://fxag-agent.azurewebsites.net/health | Health check of the Foundry agent service (agent endpoints below) |
+
+The Research Admin and Trader Portal sign-in forms are pre-filled with the demo accounts; just click **Sign In**.
+
+### End-to-end demo
+
+1. In the **Newsroom**, publish a story. It flows through Event Hub and Fabric, and the research agent writes a draft within a few minutes.
+2. In **Research Admin → Drafts**, publish the draft. The suggestion agent creates a suggestion for each relevant customer.
+3. In **Trader Portal → Customer Suggestions**, click **✦ Action** and step through the trade workflow. The trader agent books the trade.
+4. The trade appears in the **Trading Platform**, and an open **CRM Broker** page shows a trade notification.
+
+The Logic App `fxag-logic` (no UI) also polls the news feed every 15 minutes and sends new stories to Event Hub.
+
+### MCP servers
+
+| Server | Endpoint | Tools for |
+|---|---|---|
+| Integration | https://fxag-intg.azurewebsites.net/mcp | Customers, portfolios, traders, research and suggestions |
+| Trading Platform | https://fxag-trading.azurewebsites.net/mcp | Transactions and fund summary |
+
+### Agents
+
+`POST` JSON `{"message": "..."}` to `https://fxag-agent.azurewebsites.net/{path}`. Calls take from a few seconds to a few minutes.
+
+| Path | What the agent does |
+|---|---|
+| `/research` | Writes a research draft from a news story |
+| `/suggestion` | Creates trader and customer suggestions for an article |
+| `/insight` | Answers data questions with the Fabric data agent |
+| `/trader` | Reads and records trades on the Trading Platform |
+| `/ingestion` | Runs the research → suggestion workflow |
+
+```bash
+curl -X POST https://fxag-agent.azurewebsites.net/insight \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Which currency pairs have the most detected trading patterns?"}'
+```
+
 ## Project Structure
 
 ```
